@@ -1,3 +1,5 @@
+> **[UPDATED 2026-04-17]** "Audited Against: v7.0" footer is stale — runtime is now `net8.0`. Email/notification DTOs and `IEmailSenderApi`/`INotificationsApi` surfaces unchanged in the 60-day window. Note: "fire-and-forget" references in this file describe the email/notification send pattern (not the audit pipeline, which now retries).
+
 ---
 ## QUALITY AUDIT RESULTS
 **Audit Date:** January 21, 2026  

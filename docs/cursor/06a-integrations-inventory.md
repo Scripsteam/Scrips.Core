@@ -1,5 +1,7 @@
 # Integration Inventory
 
+> **[UPDATED 2026-04-17]** The message-system entry references `Dapr.Client v1.10.0`; the actual pinned version is now `1.17.0` in `Scrips.BaseDbContext.csproj` (commit `852a221`). All 11 Refit client interfaces and 9 proto files still exist at the documented paths.
+
 ## SUMMARY
 
 - **Total integrations:** 15

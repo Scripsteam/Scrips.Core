@@ -1,5 +1,7 @@
 # Workspace Inventory for Scrips.Core
 
+> **[UPDATED 2026-04-17]** Dapr.Client is now pinned at `1.17.0` in `Scrips.BaseDbContext.csproj` (was `1.14.0` here — see commit `852a221`). `Topics.cs` still lists the 10 topics shown below; the "SaveAudit" Dapr topic continues to be published from `AuditableBaseDbContext.cs` and `AuditableMultiTenantBaseDbContext.cs`, now with retry+backoff (commit `4d8e816`).
+
 ## 1. PROJECT SUMMARY
 
 - Repository name: Scrips.Core

@@ -1,5 +1,7 @@
 # Framework Audit
 
+> **[UPDATED 2026-04-17]** `.NET 8.0` runtime verified against all 6 `*.csproj` files — still current. Dapr.Client table row below says `1.14.0` but the pinned version is now `1.17.0` in `Scrips.BaseDbContext.csproj` (commit `852a221`). Microsoft.Extensions.* packages are pinned at `10.0.2` at the csproj level to align with Dapr 1.17.0's transitive runtime graph (commits `99ad97d`, `b072e41`). `System.Text.Json`, `System.IO.Pipelines`, and `System.Threading.Channels` were intentionally kept on the 8.x line (commit `598a2f4`) to avoid pulling in the System.Text.Json 10.x chain via Configuration.UserSecrets (commit `c22643c`).
+
 ## RUNTIME FRAMEWORK
 
 - **Framework:** .NET 8.0 (LTS)

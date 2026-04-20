@@ -1,5 +1,7 @@
 # Architecture Diagrams - Scrips.Core
 
+> **[UPDATED 2026-04-17]** Diagrams still accurate. Note: the `SlotsRequest` DTO shown downstream now also carries `OrganizationId` (SND-325, commit `3b7390b`), and the Dapr message-broker block reflects version `1.17.0` (commit `852a221`), not the earlier 1.10/1.14 referenced elsewhere.
+
 Visual guide to understanding the Scrips.Core architecture with ASCII diagrams.
 
 **Purpose:** Quick visual reference for architecture patterns, data flows, and system interactions.

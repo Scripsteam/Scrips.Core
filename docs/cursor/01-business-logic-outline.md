@@ -1,5 +1,7 @@
 # Business Logic Outline for Scrips.Core
 
+> **[UPDATED 2026-04-17]** Content still matches code in the 60-day window. No domain additions; only runtime upgrade (.NET 7 → 8), Dapr bump (1.14 → 1.17), audit-publish retry hardening, and an `OrganizationId` added to `SlotsRequest` / `AppointmentManagement.proto` for tenant isolation.
+
 **Repository:** Scrips.Core (Shared Library - DTOs, Models, API Clients)  
 **Purpose:** Cross-cutting data structures and service contracts for healthcare microservices platform  
 **Architecture:** Multi-tenant, event-driven, HIPAA-compliant

@@ -1,5 +1,8 @@
 # Microservices Topology - Scrips Platform
 
+> **[STALE — full re-audit needed] 2026-04-17**
+> The service inventory and diagrams in this file still label every microservice as `.NET 7.0` and flag the runtime as "end-of-support May 2024 - CRITICAL UPGRADE NEEDED". That is no longer true for Scrips.Core itself — all 6 projects were migrated to `net8.0` in 2026-03 (see every `*.csproj` `<TargetFramework>net8.0</TargetFramework>` line, and commit `b778863`). The individual microservice repos referenced here are outside this library; their actual runtimes have not been re-verified for this pass. Do NOT rely on the "Tech Stack" column below for runtime versions. Needs a fresh cross-repo audit.
+
 ## CONTEXT NOTE
 
 This topology is **inferred** from the **Scrips.Core shared library**. This is NOT a complete microservices repository but rather a core library used by multiple services. The actual microservice implementations exist in separate repositories. This document maps the discovered service integrations, dependencies, and communication patterns visible from this library's perspective.

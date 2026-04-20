@@ -1,5 +1,7 @@
 # Scrips.Core Documentation Index
 
+> **[UPDATED 2026-04-17]** Index links still correct. Key landscape changes since Jan 2026 index date: runtime upgraded to `net8.0`, Dapr.Client bumped `1.14 → 1.17`, Microsoft.Extensions.* pinned at `10.0.2`, audit publisher now has retry/backoff (see `02-section-7-audit-compliance.md` which is flagged STALE). New product-track docs live at `../product/` (overview, business-rules, compliance-notes).
+
 **Repository:** Scrips.Core - Shared Library (DTOs, Models, API Clients)  
 **Documentation Date:** January 21, 2026  
 **Documentation Approach:** Domain-oriented consolidated documentation

@@ -1,3 +1,5 @@
+> **[UPDATED 2026-04-17]** "Audited Against: Scrips.Core v7.0 (.NET 7.0)" footer is stale — current target is `net8.0` across all csproj files (commit `b778863`). Patient model surface has not changed in the 60-day window; content below still matches code.
+
 ---
 ## QUALITY AUDIT RESULTS
 **Audit Date:** January 21, 2026  

@@ -1,3 +1,5 @@
+> **[UPDATED 2026-04-17]** "Audited Against: v7.0" footer is stale — runtime is now `net8.0`. `ScripsClaims.cs`, `ScripsPermissions.cs`, `ClaimsPrincipalExtensions.cs`, `CurrentUser.cs`, and `MultitenancyConstants.cs` are unchanged in the 60-day window; content below still matches code.
+
 ---
 ## QUALITY AUDIT RESULTS
 **Audit Date:** January 21, 2026  

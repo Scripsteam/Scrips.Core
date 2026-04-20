@@ -1,3 +1,10 @@
+> **[STALE — full re-audit needed] 2026-04-17**
+> The audit/compliance narrative below repeatedly describes the audit publish as "fire-and-forget" with `.Result` deadlock risk, and cites `Dapr.Client v1.10.0`. All three are now out of date:
+> - `Scrips.BaseDbContext/AuditableBaseDbContext.cs:66-93` and `AuditableMultiTenantBaseDbContext.cs:74-101` now implement a 3-retry exponential backoff (1s, 2s, 4s) around `_daprClient.PublishEventAsync("pubsub", "SaveAudit", changes)` with a final `Log.Error` fallback that serializes the audit payload for recovery (commit `4d8e816`, reviewed in SND-331 / SND-386 — see inline comments at `AuditableBaseDbContext.cs:42-46`).
+> - The sync path now uses `Task.Run(() => SaveAudit(changes)).GetAwaiter().GetResult()` instead of `.Result`, explicitly documented as intentional sync-over-async (commit `252e6a8`).
+> - `Scrips.BaseDbContext/Scrips.BaseDbContext.csproj` pins `Dapr.Client` at `1.17.0`, not `1.10.0`.
+> Every PHASE 1 row, PHASE 3 gap, and remediation recommendation that depends on those facts needs to be re-verified.
+
 ---
 ## QUALITY AUDIT RESULTS
 **Audit Date:** January 21, 2026  

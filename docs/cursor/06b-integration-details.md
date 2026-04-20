@@ -1,5 +1,7 @@
 # Integration Details - Tiered Detail Levels
 
+> **[UPDATED 2026-04-17]** Any reference to `.NET 7.0` or `Dapr.Client 1.10.0/1.14.0` in this file is stale. Actual runtime for all 6 projects in this library is `net8.0` and Dapr.Client is pinned at `1.17.0` (commits `852a221`, `b778863`). Integration endpoints and Refit surfaces are otherwise unchanged.
+
 **Classification Approach:** CRITICAL (PHI, patient safety) → HIGH (business critical) → LOW (lookups, reference)
 
 ---

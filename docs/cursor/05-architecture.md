@@ -1,5 +1,7 @@
 # Architecture Documentation
 
+> **[UPDATED 2026-04-17]** Dapr.Client is now `1.17.0` (not `1.14.0` as shown in Section 2) — see `Scrips.BaseDbContext.csproj` and commit `852a221`. Microsoft.Extensions.* are pinned at `10.0.2` at the csproj level to align with Dapr 1.17.0's transitive deps (commit `99ad97d`). Audit publishing is no longer fire-and-forget — retry logic added in `AuditableBaseDbContext.SaveAudit` (commit `4d8e816`).
+
 ## 1. SYSTEM OVERVIEW
 
 Scrips.Core is a shared library for a healthcare practice management microservices platform. It provides DTOs, HTTP/gRPC API clients, authorization models, and database context abstractions used across multiple healthcare domain services (Patient, Billing, Scheduling, Provider, Practice, Organization, Identity). The library enables communication between microservices via Refit-based REST APIs and gRPC, implements multi-tenant data isolation with Finbuckle, publishes audit logs via Dapr pub/sub, and enforces RBAC with JWT claims. It does not contain domain entities or MediatR handlers - those reside in consuming services. This is a **library codebase**, not a standalone application.

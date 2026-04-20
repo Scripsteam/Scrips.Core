@@ -1,5 +1,7 @@
 # Technical Debt Inventory
 
+> **[UPDATED 2026-04-17]** The three `Code Debt` rows already marked `FIXED (2026-03)` (async/await `.Result`, swallowed exceptions, fire-and-forget Dapr publish) are now confirmed in code at `Scrips.BaseDbContext/AuditableBaseDbContext.cs` and `AuditableMultiTenantBaseDbContext.cs` — retry with exponential backoff + structured `Log.Warning` and fallback payload logging. Sync-over-async pattern is documented inline in both files (commit `252e6a8`). Remaining open items in this inventory have not been re-verified in this pass.
+
 **Repository:** Scrips.Core (Shared Library for Healthcare Microservices Platform)  
 **Audit Date:** January 21, 2026  
 **Auditor:** Andrew  

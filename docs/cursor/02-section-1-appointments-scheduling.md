@@ -1,3 +1,5 @@
+> **[UPDATED 2026-04-17]** `SlotsRequest` (`Scrips.Core/Models/Scheduling/SlotsRequest.cs:51`) now carries an `OrganizationId` property for explicit tenant isolation, and `AppointmentManagement.proto` now threads `organizationId` through `GetAppointmentsListByPatientIdsRequest`, `GetAppointmentListForProviderRequest`, and related slot-request messages (SND-325, commit `3b7390b`). The `PracticeManagement.proto` calendar-slot path was also performance-tuned (commit `5ef8c9e`). Any field lists below that omit `OrganizationId` on Slots-related DTOs are incomplete.
+
 ---
 ## QUALITY AUDIT RESULTS
 **Audit Date:** January 21, 2026  
