@@ -1029,6 +1029,9 @@ message GetPatientFlagByIdRequest{
 
 message GetPatientFlagListByIdResponse{
     repeated GetPatientFlagByIdResponse listOfFlags=1;
+    // PROD-3907: codes the patient's flags no longer have. Every dbo.Flag row of the code is soft-deleted.
+    // A booking (AppointmentScheduling PatientSelectedFlags) must not bring such a code back.
+    repeated string removedCodes=2;
 }
 
 message GetPatientFlagByIdResponse{
