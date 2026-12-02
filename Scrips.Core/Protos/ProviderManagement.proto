@@ -15,6 +15,9 @@ service ProviderManagement{
   // licence number, date of birth, email, phone or signature. An unknown id is simply absent from the answer. Org-scoped: only practitioners with an
   // active role in organization_id are returned; a missing or invalid organization_id returns nothing.
   rpc GetPractitionerPublicProfiles (GetPractitionerPublicProfilesRequest) returns (GetPractitionerPublicProfilesResponse);
+  // PROD-3953: true when the practitioner with this user id (id = user id GUID) has finished provider onboarding
+  // (Practitioner + ProfessionalDetail rows exist). Read-only. Internal service-to-service; replaces an HTTP route.
+  rpc CheckProviderOnboardingUserId (CheckProviderOnboardingUserIdRequest) returns (CheckProviderOnboardingUserIdResponse);
 }
 
 message SpecialityName
