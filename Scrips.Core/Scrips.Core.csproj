@@ -2,6 +2,8 @@
 
 	<PropertyGroup>
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+		<!-- An SDK older than 10 cannot target net10.0 (NETSDK1045). Consumer images still use dotnet/sdk:8.0, so they build net8.0 only, as before. PROD-3975 -->
+		<TargetFrameworks Condition="$([MSBuild]::VersionLessThan('$(NETCoreSdkVersion)', '10.0.100'))">net8.0</TargetFrameworks>
 		<!-- Keep net8.0 restore exactly as before: NuGet package pruning stays off for net8.0 (it was off when net8.0 was the only TFM). PROD-3975 -->
 		<RestoreEnablePackagePruning Condition="'$(TargetFramework)' == 'net8.0'">false</RestoreEnablePackagePruning>
 		<!-- Suppress NU1605: System.* packages must stay at 8.x for Kestrel/gRPC compat despite 10.x transitive refs -->
