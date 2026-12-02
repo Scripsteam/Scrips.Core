@@ -16,8 +16,8 @@ There is no `Program.cs`, no port, no database — it builds as a class library 
 
 ## Stack
 
-- **TFM:** `net8.0` (all 6 projects)
-- **EF Core:** 8.0.11 (pinned — see Known Constraints)
+- **TFM:** `net8.0;net10.0` multi-target (all 6 projects, PROD-3975). net8.0 consumers get the net8.0 build.
+- **EF Core:** 8.0.11 on net8.0 (pinned — see Known Constraints); 10.0.15 on net10.0
 - **Key packages:** Dapr.Client 1.17.0, Finbuckle.MultiTenant.EntityFrameworkCore 6.10.0, Google.Protobuf 3.33.5, MediatR 12.0.1, Mapster 7.4.0, FluentValidation 11.10.0, Ardalis.Specification 8.0.0, Serilog 4.0.2, Refit 8.0.0, Newtonsoft.Json 13.0.4
 - **Microsoft.Extensions.\*:** pinned at 10.0.2 for Dapr 1.17.0 runtime compat
 - **Some System.\* packages (IO.Pipelines, Text.Json, Threading.Channels) stay at 8.x** — 10.x breaks Kestrel `PipeWriter.Advance()` in gRPC (commits d0dbf45, 598a2f4, c22643c)
