@@ -2,6 +2,8 @@
 
     <PropertyGroup>
         <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+        <!-- Keep net8.0 restore exactly as before: NuGet package pruning stays off for net8.0 (it was off when net8.0 was the only TFM). PROD-3975 -->
+        <RestoreEnablePackagePruning Condition="'$(TargetFramework)' == 'net8.0'">false</RestoreEnablePackagePruning>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
@@ -15,11 +17,15 @@
         <PackageReference Include="Ardalis.Specification" Version="8.0.0" />
         <PackageReference Include="Mapster" Version="7.4.0" />
         <PackageReference Include="MediatR" Version="12.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="8.0.0" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.2" />
-        <PackageReference Include="Microsoft.Extensions.Localization" Version="8.0.10" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="System.Diagnostics.DiagnosticSource" Version="10.0.2" />
+    </ItemGroup>
+
+    <!-- net10.0 ships these in the shared framework (NU1510). Keep them on net8.0 only, unchanged. PROD-3975 -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+        <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="8.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Localization" Version="8.0.10" />
     </ItemGroup>
 
     <ItemGroup>
