@@ -321,6 +321,10 @@ message GetFlagByPatientIdResponse{
   string Code = 1;
   string Display = 2;
   // string CategoryName=3;
+  // PROD-3909: when this code was last picked at a booking (the newest PatientSelectedFlags.CreatedOn), as an ISO-8601
+  // UTC string ("o" format); empty when unknown. Patient shows a removed flag again when it was picked after the removal.
+  // Number 4, not 3: 3 is commented out above and may have been used once.
+  string pickedAt = 4;
 }
 
 message GetFlagByPatientIdResponsetest{

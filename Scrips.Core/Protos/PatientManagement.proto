@@ -1032,6 +1032,15 @@ message GetPatientFlagListByIdResponse{
     // PROD-3907: codes the patient's flags no longer have. Every dbo.Flag row of the code is soft-deleted.
     // A booking (AppointmentScheduling PatientSelectedFlags) must not bring such a code back.
     repeated string removedCodes=2;
+    // PROD-3909: the same removed codes, each with WHEN it was removed (the latest soft-delete of its rows), as an
+    // ISO-8601 UTC string ("o" format). A booking that picks the code AFTER this time shows it again; an older one does not.
+    repeated RemovedFlag removedFlags=3;
+}
+
+// PROD-3909: one removed flag code and the time it was removed (ISO-8601 UTC; empty when unknown).
+message RemovedFlag{
+    string code=1;
+    string removedAt=2;
 }
 
 message GetPatientFlagByIdResponse{
