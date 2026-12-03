@@ -8,8 +8,6 @@
 		<RestoreEnablePackagePruning Condition="'$(TargetFramework)' == 'net8.0'">false</RestoreEnablePackagePruning>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<!-- Suppress NU1605: System.* packages must stay at 8.x for Kestrel/gRPC compat despite 10.x transitive refs -->
-		<NoWarn>$(NoWarn);NU1605</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

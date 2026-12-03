@@ -12,8 +12,6 @@
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
-		<!-- Same NU1605 suppression as Scrips.BaseDbContext (its Microsoft.Extensions.* 10.0.2 pins). -->
-		<NoWarn>$(NoWarn);NU1605</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
