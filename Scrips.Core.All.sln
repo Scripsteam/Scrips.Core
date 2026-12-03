@@ -3,19 +3,19 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.4.33103.184
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.BaseDbContext", "..\Scrips.Core\Scrips.BaseDbContext\Scrips.BaseDbContext.csproj", "{3A7E915F-1604-4980-972C-24D56A88E738}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.BaseDbContext", "Scrips.BaseDbContext\Scrips.BaseDbContext.csproj", "{3A7E915F-1604-4980-972C-24D56A88E738}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core", "..\Scrips.Core\Scrips.Core\Scrips.Core.csproj", "{72A4B0FE-725A-4B56-8E7F-25924BA693CE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core", "Scrips.Core\Scrips.Core.csproj", "{72A4B0FE-725A-4B56-8E7F-25924BA693CE}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Application", "..\Scrips.Core\Scrips.Core.Application\Scrips.Core.Application.csproj", "{0DA4AF45-225A-493C-BAF7-82998E2B97A1}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Application", "Scrips.Core.Application\Scrips.Core.Application.csproj", "{0DA4AF45-225A-493C-BAF7-82998E2B97A1}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Domain", "..\Scrips.Core\Scrips.Core.Domain\Scrips.Core.Domain.csproj", "{17C233FF-D060-4C15-9BD9-8DB53516EBDE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Domain", "Scrips.Core.Domain\Scrips.Core.Domain.csproj", "{17C233FF-D060-4C15-9BD9-8DB53516EBDE}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Infrastructure", "..\Scrips.Core\Scrips.Infrastructure\Scrips.Infrastructure.csproj", "{0560C01E-47E2-4914-9D1D-E1655E0D65AC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Infrastructure", "Scrips.Infrastructure\Scrips.Infrastructure.csproj", "{0560C01E-47E2-4914-9D1D-E1655E0D65AC}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.WebApi", "..\Scrips.Core\Scrips.WebApi\Scrips.WebApi.csproj", "{E094E756-308C-4ED1-8E13-CB4C2DAC0483}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.WebApi", "Scrips.WebApi\Scrips.WebApi.csproj", "{E094E756-308C-4ED1-8E13-CB4C2DAC0483}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Tests", "..\Scrips.Core\tests\Scrips.Core.Tests\Scrips.Core.Tests.csproj", "{4C626E28-1DB8-4A7B-A2F0-7CA7F2BF3109}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scrips.Core.Tests", "tests\Scrips.Core.Tests\Scrips.Core.Tests.csproj", "{4C626E28-1DB8-4A7B-A2F0-7CA7F2BF3109}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
