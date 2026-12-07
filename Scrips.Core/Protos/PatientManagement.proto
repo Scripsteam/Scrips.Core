@@ -178,6 +178,13 @@ service PatientManagement {
   // observation and status again is "unchanged". Off (CarePlanTargets:Enabled false) it answers not-recorded /
   // feature-disabled. Same organization rule as EvaluateObservationAgainstGoal (internal gRPC, no token needed). CODES ONLY: no value crosses here.
   rpc RecordGoalAchievement (RecordGoalAchievementRequest) returns (RecordGoalAchievementResponse);
+  // PROD-4166 (pentest 16A): the patient records one user may act for in the patient app. own_patient_ids are the
+  // patient rows linked to the user (Patients.UserId); dependant_patient_ids are EVERY dependant the user is a guardian
+  // of (all PatientGuardianRelation rows to a guardian record of this user), not only the first guardian that
+  // GetPatientById names. The same rows as the app's GetMyCommunity. Ids only, no names. Deleted rows are left out.
+  // An unknown, empty or non-GUID user id answers two empty lists (no rpc error). Internal gRPC (Scheduling uses it
+  // to check a patient-app caller against a patient id).
+  rpc GetUserPatientLinks (GetUserPatientLinksRequest) returns (GetUserPatientLinksResponse);
 }
 
 // PROD-2683 - ask whether ambient recording is consented for this encounter.
@@ -1497,4 +1504,15 @@ message VerifyPatientIdentityRequest {
 
 message VerifyPatientIdentityResponse {
     bool matched = 1;
+}
+
+// PROD-4166: the request for GetUserPatientLinks.
+message GetUserPatientLinksRequest {
+  string user_id = 1;
+}
+
+// PROD-4166: the patient ids one user may act for. Distinct ids, as GUID strings.
+message GetUserPatientLinksResponse {
+  repeated string own_patient_ids = 1;
+  repeated string dependant_patient_ids = 2;
 }
