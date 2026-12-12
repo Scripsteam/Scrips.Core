@@ -209,7 +209,7 @@ public static class ClientIpResolver
         /// <summary>The trusted networks, or null for <see cref="Legacy"/>.</summary>
         public IReadOnlyList<IPNetwork>? Networks { get; }
 
-        /// <summary>Entries that were not a valid CIDR network and were dropped (e.g. a bare address, a bad prefix such as <c>/99</c>, or text).</summary>
+        /// <summary>Entries that were not a valid CIDR network and were dropped (e.g. a bare address, a bad prefix such as <c>/99</c>, host bits set such as <c>10.0.32.41/19</c>, or text).</summary>
         public IReadOnlyList<string> RejectedEntries { get; }
 
         /// <summary>True when a list is set (even an empty one).</summary>
@@ -227,8 +227,9 @@ public static class ClientIpResolver
             {
                 if (string.IsNullOrWhiteSpace(cidr))
                     continue;
-                // The prefix length must be written; IPNetwork.TryParse refuses a bad prefix or text.
-                if (cidr.Contains('/') && IPNetwork.TryParse(cidr.Trim(), out var network))
+                // The prefix length must be written; IPNetwork.TryParse refuses a bad prefix or text. Host bits set
+                // ("10.0.32.41/19") are refused here too: runtimes differ on them, and it is usually a typo.
+                if (cidr.Contains('/') && IPNetwork.TryParse(cidr.Trim(), out var network) && !HasHostBits(cidr.Trim()))
                     networks.Add(network);
                 else
                     rejected.Add(cidr.Trim());
@@ -267,6 +268,24 @@ public static class ClientIpResolver
             if (address.IsIPv4MappedToIPv6)
                 address = address.MapToIPv4();
             return Networks.Any(n => n.Contains(address));
+        }
+
+        /// <summary>True when the written address has bits set after the prefix (e.g. <c>10.0.32.41/19</c>).</summary>
+        private static bool HasHostBits(string cidr)
+        {
+            var slash = cidr.IndexOf('/');
+            if (!IPAddress.TryParse(cidr.Substring(0, slash), out var address)
+                || !int.TryParse(cidr.Substring(slash + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var prefix))
+                return true;
+
+            var bytes = address.GetAddressBytes();
+            for (int bit = prefix; bit < bytes.Length * 8; bit++)
+            {
+                if ((bytes[bit / 8] & (0x80 >> (bit % 8))) != 0)
+                    return true;
+            }
+
+            return false;
         }
 
         private static TrustList FromSetting(string? value) =>

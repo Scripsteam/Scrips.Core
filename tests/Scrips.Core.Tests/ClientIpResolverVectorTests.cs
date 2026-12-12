@@ -16,7 +16,7 @@ namespace Scrips.Core.Tests;
 public class ClientIpResolverVectorTests
 {
     // SHA-256 of client-ip-vectors.json (LF line endings). The same value is in Scrips.Common ClientIpTrustTests.
-    private const string VectorsSha256 = "f94d7f27022f7953cafbd76f0e810a0d9cfdbc8528aadf527cf3ec14b75ae2ec";
+    private const string VectorsSha256 = "804766046d3f5602ee2a4bc78f65c7473fec019b4c21f181c486cd6b9d56cdcf";
 
     public static IEnumerable<object[]> Vectors() =>
         LoadVectors().Select(v => new object[] { v.Name });
@@ -70,10 +70,10 @@ public class ClientIpResolverVectorTests
     [Fact]
     public void RejectedEntries_ListWhatWasDropped()
     {
-        var trust = ClientIpResolver.TrustList.FromNetworks(new[] { "10.0.32.0/19", "10.0.2.0", " ", "not-a-network", "10.0.2.0/99" });
+        var trust = ClientIpResolver.TrustList.FromNetworks(new[] { "10.0.32.0/19", "10.0.2.0", " ", "not-a-network", "10.0.2.0/99", "10.0.32.41/19", "2001:db8::/32" });
 
-        Assert.Single(trust.Networks!);
-        Assert.Equal(new[] { "10.0.2.0", "not-a-network", "10.0.2.0/99" }, trust.RejectedEntries);
+        Assert.Equal(2, trust.Networks!.Count);
+        Assert.Equal(new[] { "10.0.2.0", "not-a-network", "10.0.2.0/99", "10.0.32.41/19" }, trust.RejectedEntries);
         Assert.Empty(ClientIpResolver.TrustList.Legacy.RejectedEntries);
     }
 
@@ -198,7 +198,8 @@ public class ClientIpResolverGlobalSettingTests
             ClientIpResolver.TrustList.Configure(new ConfigurationBuilder().Build());
         }
 
-        Assert.Equal(string.Empty, captured.ToString());
+        // Only this class's warnings: Console.Error is process-wide, so other writers may land here too.
+        Assert.DoesNotContain("ClientIpResolver", captured.ToString());
     }
 
     [Fact]

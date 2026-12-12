@@ -33,6 +33,7 @@
     { "name": "trusted: AKS2 pod range", "trusted": ["10.244.0.0/16", "10.0.16.0/22"], "peer": "10.244.3.17", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "203.0.113.5" },
     { "name": "configured but empty: no peer is trusted", "trusted": [], "peer": "10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": "198.51.100.7", "expected": "10.0.32.41" },
     { "name": "configured with only bad entries: no peer is trusted", "trusted": ["10.0.32.0", "not-a-network"], "peer": "10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "10.0.32.41" },
+    { "name": "configured with host bits set: the entry is rejected, no peer is trusted", "trusted": ["10.0.32.41/19"], "peer": "10.0.32.5", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "10.0.32.5" },
     { "name": "trusted list, no peer: unknown", "trusted": ["10.0.32.0/19"], "peer": null, "ipAddress": "203.0.113.5", "forwardedFor": "198.51.100.7", "expected": "0.0.0.0" }
   ]
 }
