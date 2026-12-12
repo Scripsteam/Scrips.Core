@@ -176,6 +176,8 @@ public class ClientIpResolverGlobalSettingTests
             ClientIpResolver.TrustList.Configure(new ConfigurationBuilder().Build());
         }
 
+        // The same marker Configure_WithAValidList_WritesNothing looks for, so that test can fail.
+        Assert.Contains("ClientIpResolver", captured.ToString());
         Assert.Contains("ClientIp:TrustedNetworks", captured.ToString());
         Assert.Contains(expected, captured.ToString());
     }
