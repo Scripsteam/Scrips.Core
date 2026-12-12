@@ -1,0 +1,28 @@
+{
+  "_comment": "PROD-4376: shared by Scrips.Common.Core ClientIpExtensions and Scrips.Core ClientIpResolver. Both repos hold this exact file (a test pins its SHA-256). Change both copies together.",
+  "cases": [
+    { "name": "legacy: IpAddress header wins", "trusted": null, "peer": "10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": "198.51.100.7", "expected": "203.0.113.5" },
+    { "name": "legacy: IpAddress not an address falls to X-Forwarded-For", "trusted": null, "peer": "10.0.32.41", "ipAddress": "not-an-ip", "forwardedFor": "198.51.100.7", "expected": "198.51.100.7" },
+    { "name": "legacy: X-Forwarded-For left-most entry", "trusted": null, "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "203.0.113.9, 10.0.32.41", "expected": "203.0.113.9" },
+    { "name": "legacy: short IPv4 form is not an address", "trusted": null, "peer": "10.0.0.1", "ipAddress": "1", "forwardedFor": "10.32", "expected": "10.0.0.1" },
+    { "name": "legacy: long value is not an address", "trusted": null, "peer": "10.0.0.1", "ipAddress": "203.0.113.5203.0.113.5203.0.113.5203.0.113.5203.0.113.5", "forwardedFor": null, "expected": "10.0.0.1" },
+    { "name": "legacy: X-Forwarded-For not an address falls to the peer", "trusted": null, "peer": "10.0.0.1", "ipAddress": null, "forwardedFor": "<script>", "expected": "10.0.0.1" },
+    { "name": "legacy: IPv6 header", "trusted": null, "peer": "10.0.0.1", "ipAddress": "2001:db8::7", "forwardedFor": null, "expected": "2001:db8::7" },
+    { "name": "legacy: nothing but the peer", "trusted": null, "peer": "198.51.100.7", "ipAddress": null, "forwardedFor": null, "expected": "198.51.100.7" },
+    { "name": "legacy: nothing at all", "trusted": null, "peer": null, "ipAddress": "", "forwardedFor": " , ", "expected": "0.0.0.0" },
+    { "name": "trusted: internal caller's IpAddress header is kept", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.2.49", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "203.0.113.5" },
+    { "name": "spoof: outside peer cannot set IpAddress", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "52.1.2.3", "ipAddress": "1.2.3.4", "forwardedFor": null, "expected": "52.1.2.3" },
+    { "name": "spoof: outside peer cannot set X-Forwarded-For", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "52.1.2.3", "ipAddress": null, "forwardedFor": "1.2.3.4", "expected": "52.1.2.3" },
+    { "name": "spoof: forged left X-Forwarded-For entry behind the ingress is ignored", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "1.2.3.4, 203.0.113.7", "expected": "203.0.113.7" },
+    { "name": "trusted: right-most entry that is not a trusted hop", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "203.0.113.7, 10.0.2.49", "expected": "203.0.113.7" },
+    { "name": "trusted: bad entry left of the client is not reached", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "garbage, 203.0.113.7", "expected": "203.0.113.7" },
+    { "name": "trusted: bad right-most entry falls to the peer", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "203.0.113.7, garbage", "expected": "10.0.32.41" },
+    { "name": "trusted: IpAddress not an address falls to X-Forwarded-For", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": "not-an-ip", "forwardedFor": "203.0.113.7", "expected": "203.0.113.7" },
+    { "name": "trusted: every X-Forwarded-For hop trusted gives the left-most", "trusted": ["10.0.32.0/19", "10.0.2.0/24"], "peer": "10.0.32.41", "ipAddress": null, "forwardedFor": "10.0.2.49, 10.0.32.41", "expected": "10.0.2.49" },
+    { "name": "trusted: IPv4-mapped IPv6 peer is compared as IPv4", "trusted": ["10.0.32.0/19"], "peer": "::ffff:10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "203.0.113.5" },
+    { "name": "trusted: AKS2 pod range", "trusted": ["10.244.0.0/16", "10.0.16.0/22"], "peer": "10.244.3.17", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "203.0.113.5" },
+    { "name": "configured but empty: no peer is trusted", "trusted": [], "peer": "10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": "198.51.100.7", "expected": "10.0.32.41" },
+    { "name": "configured with only bad entries: no peer is trusted", "trusted": ["10.0.32.0", "not-a-network"], "peer": "10.0.32.41", "ipAddress": "203.0.113.5", "forwardedFor": null, "expected": "10.0.32.41" },
+    { "name": "trusted list, no peer: unknown", "trusted": ["10.0.32.0/19"], "peer": null, "ipAddress": "203.0.113.5", "forwardedFor": "198.51.100.7", "expected": "0.0.0.0" }
+  ]
+}
