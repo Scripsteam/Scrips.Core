@@ -20,7 +20,8 @@ public class AuditLoggingHelper
         string? user = httpContextAccessor?.HttpContext?.User?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         string? tenant = httpContextAccessor?.HttpContext?.User?.FindFirst("tenant")?.Value;
 
-        var ip = httpContextAccessor?.HttpContext?.Request.Headers["ipaddress"];
+        // PROD-4181: resolved server-side (IpAddress header, then X-Forwarded-For, then the remote address).
+        var ip = ClientIpResolver.Resolve(httpContextAccessor?.HttpContext);
 
         // list of logs to be saved
         var logs = new List<LogAudit>();
