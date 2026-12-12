@@ -16,7 +16,7 @@ namespace Scrips.Core.Tests;
 public class ClientIpResolverVectorTests
 {
     // SHA-256 of client-ip-vectors.json (LF line endings). The same value is in Scrips.Common ClientIpTrustTests.
-    private const string VectorsSha256 = "e4d90313e2eaf9f39c1f18205773fdb05cc8dc8c609fdd12f4386f02091ef155";
+    private const string VectorsSha256 = "f94d7f27022f7953cafbd76f0e810a0d9cfdbc8528aadf527cf3ec14b75ae2ec";
 
     public static IEnumerable<object[]> Vectors() =>
         LoadVectors().Select(v => new object[] { v.Name });
@@ -154,6 +154,51 @@ public class ClientIpResolverGlobalSettingTests
 
         Assert.Same(ClientIpResolver.TrustList.Legacy, ClientIpResolver.TrustList.Current);
         Assert.Equal("1.2.3.4", ClientIpResolver.Resolve(context));
+    }
+
+    [Theory]
+    [InlineData("10.0.32.0/19, 10.0.2.0", "were ignored: 10.0.2.0")]
+    [InlineData(",", "holds no network")]
+    public void Configure_WritesAWarning_ForADroppedEntryOrAnEmptyList(string setting, string expected)
+    {
+        var original = Console.Error;
+        var captured = new StringWriter();
+        try
+        {
+            Console.SetError(captured);
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder()
+                .AddInMemoryCollection(new[] { new KeyValuePair<string, string?>("ClientIp:TrustedNetworks", setting) })
+                .Build());
+        }
+        finally
+        {
+            Console.SetError(original);
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder().Build());
+        }
+
+        Assert.Contains("ClientIp:TrustedNetworks", captured.ToString());
+        Assert.Contains(expected, captured.ToString());
+    }
+
+    [Fact]
+    public void Configure_WithAValidList_WritesNothing()
+    {
+        var original = Console.Error;
+        var captured = new StringWriter();
+        try
+        {
+            Console.SetError(captured);
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder()
+                .AddInMemoryCollection(new[] { new KeyValuePair<string, string?>("ClientIp:TrustedNetworks", "10.0.32.0/19") })
+                .Build());
+        }
+        finally
+        {
+            Console.SetError(original);
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder().Build());
+        }
+
+        Assert.Equal(string.Empty, captured.ToString());
     }
 
     [Fact]

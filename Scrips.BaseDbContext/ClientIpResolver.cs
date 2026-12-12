@@ -160,8 +160,10 @@ public static class ClientIpResolver
         return value;
     }
 
+    /// <summary>":" and a port number from 1 to 65535.</summary>
     private static bool IsPort(string value) =>
-        value.Length >= 2 && value.Length <= 6 && value[0] == ':' && value.Skip(1).All(char.IsAsciiDigit);
+        value.Length >= 2 && value.Length <= 6 && value[0] == ':' && value.Skip(1).All(char.IsAsciiDigit)
+        && int.Parse(value.Substring(1), System.Globalization.CultureInfo.InvariantCulture) is >= 1 and <= 65535;
 
     /// <summary>
     /// PROD-4376: which TCP peers may set the client IP. Same rules as <c>Scrips.Common.Core</c> <c>ClientIpTrust</c>.
@@ -278,6 +280,12 @@ public static class ClientIpResolver
                 Console.Error.WriteLine(
                     $"warn: Scrips.BaseDbContext ClientIpResolver: {source} has entries that are not CIDR networks and were ignored: " +
                     $"{string.Join(", ", trust.RejectedEntries)}. {trust.Networks?.Count ?? 0} network(s) are trusted.");
+            }
+            else if (trust.IsConfigured && trust.Networks!.Count == 0)
+            {
+                Console.Error.WriteLine(
+                    $"warn: Scrips.BaseDbContext ClientIpResolver: {source} is set but holds no network, so no peer is trusted " +
+                    "and every request records its TCP peer.");
             }
 
             return trust;
