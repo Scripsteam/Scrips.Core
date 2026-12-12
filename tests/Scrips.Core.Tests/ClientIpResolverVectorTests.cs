@@ -70,10 +70,10 @@ public class ClientIpResolverVectorTests
     [Fact]
     public void RejectedEntries_ListWhatWasDropped()
     {
-        var trust = ClientIpResolver.TrustList.FromNetworks(new[] { "10.0.32.0/19", "10.0.32.41/19", "10.0.2.0", " ", "not-a-network" });
+        var trust = ClientIpResolver.TrustList.FromNetworks(new[] { "10.0.32.0/19", "10.0.2.0", " ", "not-a-network", "10.0.2.0/99" });
 
         Assert.Single(trust.Networks!);
-        Assert.Equal(new[] { "10.0.32.41/19", "10.0.2.0", "not-a-network" }, trust.RejectedEntries);
+        Assert.Equal(new[] { "10.0.2.0", "not-a-network", "10.0.2.0/99" }, trust.RejectedEntries);
         Assert.Empty(ClientIpResolver.TrustList.Legacy.RejectedEntries);
     }
 

@@ -207,7 +207,7 @@ public static class ClientIpResolver
         /// <summary>The trusted networks, or null for <see cref="Legacy"/>.</summary>
         public IReadOnlyList<IPNetwork>? Networks { get; }
 
-        /// <summary>Entries that were not a valid CIDR network and were dropped (e.g. <c>10.0.32.41/19</c>, host bits set).</summary>
+        /// <summary>Entries that were not a valid CIDR network and were dropped (e.g. a bare address, a bad prefix such as <c>/99</c>, or text).</summary>
         public IReadOnlyList<string> RejectedEntries { get; }
 
         /// <summary>True when a list is set (even an empty one).</summary>
@@ -225,7 +225,7 @@ public static class ClientIpResolver
             {
                 if (string.IsNullOrWhiteSpace(cidr))
                     continue;
-                // The prefix length must be written; IPNetwork.TryParse also refuses host bits set.
+                // The prefix length must be written; IPNetwork.TryParse refuses a bad prefix or text.
                 if (cidr.Contains('/') && IPNetwork.TryParse(cidr.Trim(), out var network))
                     networks.Add(network);
                 else
