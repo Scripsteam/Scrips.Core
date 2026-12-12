@@ -40,9 +40,12 @@ public static class ClientIpResolver
     /// Every header value must be an IP address; one that is not falls through to the next source.
     /// <para><b>No trust list</b>: the <c>IpAddress</c> header, the first (left-most) <c>X-Forwarded-For</c> entry,
     /// <c>Connection.RemoteIpAddress</c>, then <see cref="UnknownIpAddress"/>.</para>
-    /// <para><b>Trust list set</b>: when the TCP peer is trusted, the <c>IpAddress</c> header, then the right-most
-    /// <c>X-Forwarded-For</c> entry that is not itself trusted. Otherwise, or when neither resolves, the peer; then
+    /// <para><b>Trust list set</b>: when the TCP peer is trusted and <c>X-Forwarded-For</c> is present (the request
+    /// came through a proxy), its right-most entry that is not itself trusted; <c>IpAddress</c> is then ignored,
+    /// because a proxy may pass it through from the caller. With no <c>X-Forwarded-For</c> (a direct in-cluster hop),
+    /// the <c>IpAddress</c> header. Otherwise, or when nothing resolves, the peer; then
     /// <see cref="UnknownIpAddress"/>.</para>
+    /// <para>The result is the parsed address (<see cref="IPAddress.ToString"/>), without a port.</para>
     /// </summary>
     /// <param name="httpContext">The current request, or null.</param>
     /// <param name="trust">Which peers may set the address. Null means <see cref="TrustList.Legacy"/>.</param>
@@ -56,17 +59,24 @@ public static class ClientIpResolver
         var headers = httpContext.Request?.Headers;
         var peer = httpContext.Connection?.RemoteIpAddress;
 
-        if (!trust.IsConfigured || trust.Trusts(peer))
+        if (!trust.IsConfigured)
         {
-            var headerIp = FirstAddress(headers?[ClientIpHeaderName].ToString());
+            var headerIp = FirstAddress(headers?[ClientIpHeaderName].ToString())
+                ?? FirstAddress(headers?[ForwardedForHeaderName].ToString());
             if (headerIp != null)
                 return headerIp;
-
-            var forwardedIp = trust.IsConfigured
-                ? RightMostUntrustedAddress(headers?[ForwardedForHeaderName].ToString(), trust)
-                : FirstAddress(headers?[ForwardedForHeaderName].ToString());
-            if (forwardedIp != null)
-                return forwardedIp;
+        }
+        else if (trust.Trusts(peer))
+        {
+            // The ingress appends the address it saw to X-Forwarded-For but may pass a caller's IpAddress header
+            // through, so when the request came through a proxy only X-Forwarded-For counts. IpAddress is read
+            // only on a direct in-cluster hop (no X-Forwarded-For), where the calling service set it.
+            var forwardedFor = headers?[ForwardedForHeaderName].ToString();
+            var headerIp = string.IsNullOrWhiteSpace(forwardedFor)
+                ? FirstAddress(headers?[ClientIpHeaderName].ToString())
+                : RightMostUntrustedAddress(forwardedFor, trust);
+            if (headerIp != null)
+                return headerIp;
         }
 
         var remoteIp = peer?.ToString();
@@ -85,7 +95,7 @@ public static class ClientIpResolver
         {
             var trimmed = entry.Trim();
             if (trimmed.Length > 0)
-                return IsAddress(trimmed, out _) ? trimmed : null;
+                return IsAddress(trimmed, out var address) ? address!.ToString() : null;
         }
 
         return null;
@@ -106,24 +116,52 @@ public static class ClientIpResolver
             if (!IsAddress(trimmed, out var address))
                 break;
             if (!trust.Trusts(address))
-                return trimmed;
-            lastTrusted = trimmed;
+                return address!.ToString();
+            lastTrusted = address!.ToString();
         }
 
         return lastTrusted;
     }
 
-    /// <summary>A full IPv4 (four parts) or IPv6 address; TryParse alone also accepts "1" or "10.32".</summary>
+    /// <summary>
+    /// A full IPv4 (four parts) or IPv6 address, optionally with a port (<c>203.0.113.9:443</c>,
+    /// <c>[2001:db8::1]:443</c>); TryParse alone also accepts "1" or "10.32". Callers record
+    /// <paramref name="address"/>.ToString(), never the raw text, so <c>010.0.0.1</c> (octal) is stored as 8.0.0.1.
+    /// </summary>
     private static bool IsAddress(string value, out IPAddress? address)
     {
         address = null;
-        if (value.Length > MaxAddressLength || !IPAddress.TryParse(value, out var parsed))
+        var host = HostPart(value);
+        if (host == null || host.Length > MaxAddressLength || !IPAddress.TryParse(host, out var parsed))
             return false;
-        if (parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && value.Split('.').Length != 4)
+        if (parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && host.Split('.').Length != 4)
             return false;
         address = parsed;
         return true;
     }
+
+    /// <summary>The address part of <c>host</c>, <c>host:port</c> or <c>[host]:port</c>; null when the port is not a port.</summary>
+    private static string? HostPart(string value)
+    {
+        if (value.StartsWith('['))
+        {
+            var end = value.IndexOf(']');
+            if (end < 0)
+                return null;
+            var rest = value.Substring(end + 1);
+            return rest.Length == 0 || IsPort(rest) ? value.Substring(1, end - 1) : null;
+        }
+
+        // One colon: IPv4 with a port. Two or more: IPv6 without brackets, which cannot carry a port.
+        var colon = value.IndexOf(':');
+        if (colon >= 0 && colon == value.LastIndexOf(':'))
+            return IsPort(value.Substring(colon)) ? value.Substring(0, colon) : null;
+
+        return value;
+    }
+
+    private static bool IsPort(string value) =>
+        value.Length >= 2 && value.Length <= 6 && value[0] == ':' && value.Skip(1).All(char.IsAsciiDigit);
 
     /// <summary>
     /// PROD-4376: which TCP peers may set the client IP. Same rules as <c>Scrips.Common.Core</c> <c>ClientIpTrust</c>.
@@ -141,13 +179,14 @@ public static class ClientIpResolver
         private static readonly object Gate = new();
         private static TrustList? current;
 
-        private TrustList(IReadOnlyList<IPNetwork>? networks)
+        private TrustList(IReadOnlyList<IPNetwork>? networks, IReadOnlyList<string> rejectedEntries)
         {
             Networks = networks;
+            RejectedEntries = rejectedEntries;
         }
 
         /// <summary>No list: the legacy order (with IP validation).</summary>
-        public static TrustList Legacy { get; } = new(null);
+        public static TrustList Legacy { get; } = new(null, Array.Empty<string>());
 
         /// <summary>Set by <see cref="Configure"/>, otherwise read once from the environment variable, otherwise <see cref="Legacy"/>.</summary>
         public static TrustList Current
@@ -159,7 +198,7 @@ public static class ClientIpResolver
                     return value;
                 lock (Gate)
                 {
-                    current ??= FromSetting(Environment.GetEnvironmentVariable(TrustedNetworksEnvironmentVariable));
+                    current ??= WarnAboutRejected(FromEnvironment(), TrustedNetworksEnvironmentVariable);
                     return current;
                 }
             }
@@ -167,6 +206,9 @@ public static class ClientIpResolver
 
         /// <summary>The trusted networks, or null for <see cref="Legacy"/>.</summary>
         public IReadOnlyList<IPNetwork>? Networks { get; }
+
+        /// <summary>Entries that were not a valid CIDR network and were dropped (e.g. <c>10.0.32.41/19</c>, host bits set).</summary>
+        public IReadOnlyList<string> RejectedEntries { get; }
 
         /// <summary>True when a list is set (even an empty one).</summary>
         public bool IsConfigured => Networks != null;
@@ -178,14 +220,24 @@ public static class ClientIpResolver
                 return Legacy;
 
             var networks = new List<IPNetwork>();
+            var rejected = new List<string>();
             foreach (var cidr in cidrs)
             {
-                if (!string.IsNullOrWhiteSpace(cidr) && cidr.Contains('/') && IPNetwork.TryParse(cidr.Trim(), out var network))
+                if (string.IsNullOrWhiteSpace(cidr))
+                    continue;
+                // The prefix length must be written; IPNetwork.TryParse also refuses host bits set.
+                if (cidr.Contains('/') && IPNetwork.TryParse(cidr.Trim(), out var network))
                     networks.Add(network);
+                else
+                    rejected.Add(cidr.Trim());
             }
 
-            return new TrustList(networks);
+            return new TrustList(networks, rejected);
         }
+
+        /// <summary>Reads <see cref="TrustedNetworksEnvironmentVariable"/> now, without changing the process-wide setting.</summary>
+        public static TrustList FromEnvironment() =>
+            FromSetting(Environment.GetEnvironmentVariable(TrustedNetworksEnvironmentVariable));
 
         /// <summary>Reads <see cref="TrustedNetworksKey"/> (a comma-separated string or an array); missing or blank: <see cref="Legacy"/>.</summary>
         public static TrustList FromConfiguration(IConfiguration configuration)
@@ -197,10 +249,10 @@ public static class ClientIpResolver
             return items.Count > 0 ? FromNetworks(items) : FromSetting(section.Value);
         }
 
-        /// <summary>Makes <see cref="FromConfiguration"/> the process-wide setting.</summary>
+        /// <summary>Makes <see cref="FromConfiguration"/> the process-wide setting; dropped entries are written to standard error.</summary>
         public static void Configure(IConfiguration configuration)
         {
-            var trust = FromConfiguration(configuration);
+            var trust = WarnAboutRejected(FromConfiguration(configuration), TrustedNetworksKey);
             lock (Gate)
                 current = trust;
         }
@@ -217,5 +269,18 @@ public static class ClientIpResolver
 
         private static TrustList FromSetting(string? value) =>
             string.IsNullOrWhiteSpace(value) ? Legacy : FromNetworks(value.Split(','));
+
+        /// <summary>A typo would otherwise trust no peer without a word; there is no logger here, so it goes to standard error.</summary>
+        private static TrustList WarnAboutRejected(TrustList trust, string source)
+        {
+            if (trust.RejectedEntries.Count > 0)
+            {
+                Console.Error.WriteLine(
+                    $"warn: Scrips.BaseDbContext ClientIpResolver: {source} has entries that are not CIDR networks and were ignored: " +
+                    $"{string.Join(", ", trust.RejectedEntries)}. {trust.Networks?.Count ?? 0} network(s) are trusted.");
+            }
+
+            return trust;
+        }
     }
 }

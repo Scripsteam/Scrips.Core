@@ -10,12 +10,13 @@ using Xunit;
 
 namespace Scrips.Core.Tests;
 
-// PROD-4376: the same cases as Scrips.Common.Core ClientIpTrustTests, from the identical client-ip-vectors.json
-// (pinned by SHA-256 in both repos), so the two copies of the resolver stay in step. RFC 5737 addresses only.
+// PROD-4376: the same cases as Scrips.Common.Core ClientIpTrustTests, from the identical client-ip-vectors.json.
+// Each repo pins the same SHA-256; a test cannot read the other repo, so a change to the file must change both
+// copies and both constants together.
 public class ClientIpResolverVectorTests
 {
     // SHA-256 of client-ip-vectors.json (LF line endings). The same value is in Scrips.Common ClientIpTrustTests.
-    private const string VectorsSha256 = "ea4f65a8c2c239bdf6e163454cb677d653e55873b4fbc3869f0beba810cfa3a1";
+    private const string VectorsSha256 = "e4d90313e2eaf9f39c1f18205773fdb05cc8dc8c609fdd12f4386f02091ef155";
 
     public static IEnumerable<object[]> Vectors() =>
         LoadVectors().Select(v => new object[] { v.Name });
@@ -67,10 +68,13 @@ public class ClientIpResolverVectorTests
     }
 
     [Fact]
-    public void Current_WithNoSetting_IsLegacy()
+    public void RejectedEntries_ListWhatWasDropped()
     {
-        Assert.True(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ClientIpResolver.TrustList.TrustedNetworksEnvironmentVariable)));
-        Assert.Same(ClientIpResolver.TrustList.Legacy, ClientIpResolver.TrustList.Current);
+        var trust = ClientIpResolver.TrustList.FromNetworks(new[] { "10.0.32.0/19", "10.0.32.41/19", "10.0.2.0", " ", "not-a-network" });
+
+        Assert.Single(trust.Networks!);
+        Assert.Equal(new[] { "10.0.32.41/19", "10.0.2.0", "not-a-network" }, trust.RejectedEntries);
+        Assert.Empty(ClientIpResolver.TrustList.Legacy.RejectedEntries);
     }
 
     [Fact]
@@ -105,4 +109,69 @@ public class ClientIpResolverVectorTests
         e.GetProperty(name).ValueKind == JsonValueKind.Null ? null : e.GetProperty(name).GetString();
 
     private sealed record Vector(string Name, List<string?>? Trusted, string? Peer, string? IpAddress, string? ForwardedFor, string Expected);
+}
+
+/// <summary>Tests that change the process-wide setting run alone, so no other test sees it.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class ClientIpGlobalSettingCollection
+{
+    public const string Name = "Client IP process-wide setting (not parallel)";
+}
+
+/// <summary>
+/// PROD-4376: TrustList.Current, Configure and the environment variable. Each test puts the setting back to
+/// Legacy (an empty configuration) and clears the variable.
+/// </summary>
+[Collection(ClientIpGlobalSettingCollection.Name)]
+public class ClientIpResolverGlobalSettingTests
+{
+    [Fact]
+    public void Current_WithNoSetting_IsLegacy()
+    {
+        Assert.True(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ClientIpResolver.TrustList.TrustedNetworksEnvironmentVariable)));
+        Assert.Same(ClientIpResolver.TrustList.Legacy, ClientIpResolver.TrustList.Current);
+    }
+
+    [Fact]
+    public void Configure_SetsCurrent_AndTheDefaultOverloadUsesIt()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("52.1.2.3");
+        context.Request.Headers["IpAddress"] = "1.2.3.4";
+        try
+        {
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder()
+                .AddInMemoryCollection(new[] { new KeyValuePair<string, string?>("ClientIp:TrustedNetworks", "10.0.32.0/19") })
+                .Build());
+
+            Assert.True(ClientIpResolver.TrustList.Current.IsConfigured);
+            Assert.Equal("52.1.2.3", ClientIpResolver.Resolve(context));
+        }
+        finally
+        {
+            ClientIpResolver.TrustList.Configure(new ConfigurationBuilder().Build());
+        }
+
+        Assert.Same(ClientIpResolver.TrustList.Legacy, ClientIpResolver.TrustList.Current);
+        Assert.Equal("1.2.3.4", ClientIpResolver.Resolve(context));
+    }
+
+    [Fact]
+    public void FromEnvironment_ReadsTheVariable()
+    {
+        try
+        {
+            Environment.SetEnvironmentVariable(ClientIpResolver.TrustList.TrustedNetworksEnvironmentVariable, "10.0.32.0/19, 10.244.0.0/16");
+            var trust = ClientIpResolver.TrustList.FromEnvironment();
+
+            Assert.Equal(2, trust.Networks!.Count);
+            Assert.True(trust.Trusts(IPAddress.Parse("10.244.3.17")));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ClientIpResolver.TrustList.TrustedNetworksEnvironmentVariable, null);
+        }
+
+        Assert.Same(ClientIpResolver.TrustList.Legacy, ClientIpResolver.TrustList.FromEnvironment());
+    }
 }
