@@ -70,6 +70,11 @@ service PatientManagement {
   // Unlike the other reads in this service, a failure MUST surface as an RpcException, never as an
   // empty response: an empty response reads as "unsigned" and would let the write through.
   rpc GetEncounterSignState(GetEncounterSignStateRequest) returns (GetEncounterSignStateResponse);
+  // PROD-5191: a note of this encounter was stored in QuestionBank. Patient tells the clients that have the encounter open
+  // (the "EncounterNoteUpdated" event of the encounter hub), so they read the note again. Ids and a version only, never an answer.
+  // The caller's organisation is required ('organizationid' metadata): an encounter outside it is NotFound and nothing is sent.
+  // The note is already stored when this is called, so a caller must never fail or delay its save on the answer.
+  rpc NotifyEncounterChanged(NotifyEncounterChangedRequest) returns (NotifyEncounterChangedResponse);
   rpc GetAssessmentPlanById(GetAssessmentPlanByIdRequest) returns (GetAssessmentPlanByIdResponse);
   rpc GetConditionByPatientId(GetConditionByPatientIdRequest) returns (GetConditionStatusListDataResponse);
   rpc GetPostVisitSummary(GetPostVisitSummaryRequest) returns (GetPostVisitSummaryResponse);
@@ -751,6 +756,19 @@ message SignLock{
 // clinical attestation that completes the encounter. A nurse-only sign does not lock the note.
 message GetEncounterSignStateRequest{
     string encounterId=1;
+}
+
+// PROD-5191.
+message NotifyEncounterChangedRequest{
+    string encounterId=1;
+    // The user who saved: a client compares it with its own user. Empty when a service saved.
+    string updatedById=2;
+    // The stored QuestionnaireResponse row and its version, so a client that already holds it does not read it again.
+    string resourceId=3;
+    int32 version=4;
+}
+
+message NotifyEncounterChangedResponse{
 }
 
 message GetEncounterSignStateResponse{
