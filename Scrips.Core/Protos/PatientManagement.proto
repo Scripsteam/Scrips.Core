@@ -71,7 +71,7 @@ service PatientManagement {
   // empty response: an empty response reads as "unsigned" and would let the write through.
   rpc GetEncounterSignState(GetEncounterSignStateRequest) returns (GetEncounterSignStateResponse);
   // PROD-5191: a note of this encounter was stored in QuestionBank. Patient tells the clients that have the encounter open
-  // (the "EncounterUpdated" event of the encounter hub), so they read the note again. Ids and a version only, never an answer.
+  // (the "EncounterNoteUpdated" event of the encounter hub), so they read the note again. Ids and a version only, never an answer.
   // The caller's organisation is required ('organizationid' metadata): an encounter outside it is NotFound and nothing is sent.
   // The note is already stored when this is called, so a caller must never fail or delay its save on the answer.
   rpc NotifyEncounterChanged(NotifyEncounterChangedRequest) returns (NotifyEncounterChangedResponse);
