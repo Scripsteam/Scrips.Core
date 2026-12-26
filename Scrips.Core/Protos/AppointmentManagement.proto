@@ -145,6 +145,7 @@ message GetAppointmentDateByIdResponse {
 
 message GetAppointmentParticipantsRequest {
   string appointmentId=1;
+  string organizationId=2;   // PROD-3487: the caller's organization. Another organization's appointment answers NOT_FOUND. Empty (an older client) = no check
 }
 
 message GetAppointmentParticipantsResponse{
