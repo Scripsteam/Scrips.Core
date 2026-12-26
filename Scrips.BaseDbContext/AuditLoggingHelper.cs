@@ -20,6 +20,11 @@ public class AuditLoggingHelper
         string? user = httpContextAccessor?.HttpContext?.User?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         string? tenant = httpContextAccessor?.HttpContext?.User?.FindFirst("tenant")?.Value;
 
+        // PROD-3944: the audit list reads the rows of a user without a tenant by the word "empty". Keep writing it when the
+        // token no longer carries it. A background job has no user, so its rows stay without a tenant, as before.
+        if (!string.IsNullOrWhiteSpace(user) && string.IsNullOrWhiteSpace(tenant))
+            tenant = "empty";
+
         // PROD-4181: resolved server-side (IpAddress header, then X-Forwarded-For, then the remote address).
         var ip = ClientIpResolver.Resolve(httpContextAccessor?.HttpContext);
 
