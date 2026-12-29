@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Scrips.BaseDbContext;
 using Xunit;
@@ -37,7 +41,7 @@ public class ClientIpRealHostTests
     }
 
     [Fact]
-    public async Task Tcp_WhenAMiddlewareClearsThePeer_ForgedHeadersAreStillIgnored()
+    public async Task Tcp_WhenAMiddlewareClearsThePeerAndTheConnectionId_ForgedHeadersAreStillIgnored()
     {
         var result = await SendAsync(unixSocket: false, clearPeer: true);
 
@@ -52,9 +56,87 @@ public class ClientIpRealHostTests
         Assert.Equal("peer=none ip=203.0.113.5", result);
     }
 
+    [Fact]
+    public async Task SignalRLongPolling_OverAUnixSocket_ForgedHeadersAreStillIgnored()
+    {
+        // SignalR copies the caller's request into a new context: the plain request feature, the caller's headers and,
+        // over a Unix socket, no peer address. Only the connection id tells it from a context made by our own code.
+        var socketPath = NewSocketPath();
+        var seen = new HubResult();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.Services.AddSignalR();
+        builder.Services.AddSingleton(seen);
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenUnixSocket(socketPath));
+
+        await using var app = builder.Build();
+        app.MapHub<ProbeHub>("/hub");
+        try
+        {
+            await app.StartAsync();
+            using var client = NewClient(socketPath);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("IpAddress", Forged);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("X-Forwarded-For", Forged);
+
+            using var negotiated = await client.PostAsync("http://localhost/hub/negotiate?negotiateVersion=1", null);
+            negotiated.EnsureSuccessStatusCode();
+            using var json = JsonDocument.Parse(await negotiated.Content.ReadAsStringAsync());
+            var url = "http://localhost/hub?id=" + json.RootElement.GetProperty("connectionToken").GetString();
+
+            using var firstPoll = await client.GetAsync(url);
+            firstPoll.EnsureSuccessStatusCode();
+            using var handshake = await client.PostAsync(url, new StringContent("{\"protocol\":\"json\",\"version\":1}\u001e"));
+            handshake.EnsureSuccessStatusCode();
+
+            var result = await seen.Value.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Equal("peer=none plain=True header=1.2.3.4 ip=0.0.0.0", result);
+            using var closed = await client.DeleteAsync(url);
+        }
+        finally
+        {
+            await app.StopAsync();
+            File.Delete(socketPath);
+        }
+    }
+
+    private sealed class HubResult
+    {
+        public TaskCompletionSource<string> Value { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class ProbeHub(HubResult seen) : Hub
+    {
+        public override Task OnConnectedAsync()
+        {
+            var http = Context.GetHttpContext()!;
+            var peer = http.Connection.RemoteIpAddress?.ToString() ?? "none";
+            var plain = http.Features.Get<IHttpRequestFeature>()?.GetType() == typeof(HttpRequestFeature);
+            seen.Value.TrySetResult($"peer={peer} plain={plain} header={http.Request.Headers["IpAddress"]} ip={ClientIpResolver.Resolve(http, Trust)}");
+            return Task.CompletedTask;
+        }
+    }
+
+    private static string NewSocketPath() => Path.Combine(Path.GetTempPath(), $"ip{Guid.NewGuid():N}"[..14] + ".sock");
+
+    private static HttpClient NewClient(string? socketPath)
+    {
+        var handler = new SocketsHttpHandler();
+        if (socketPath != null)
+        {
+            handler.ConnectCallback = async (_, token) =>
+            {
+                var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), token);
+                return new NetworkStream(socket, ownsSocket: true);
+            };
+        }
+
+        return new HttpClient(handler);
+    }
+
     private static async Task<string> SendAsync(bool unixSocket, bool clearPeer = false, string? ownContextAddress = null)
     {
-        var socketPath = Path.Combine(Path.GetTempPath(), $"ip{Guid.NewGuid():N}"[..14] + ".sock");
+        var socketPath = NewSocketPath();
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(kestrel =>
@@ -69,7 +151,11 @@ public class ClientIpRealHostTests
         app.Run(async context =>
         {
             if (clearPeer)
+            {
+                // Only the server's own request feature is left to tell this request from one made by our own code.
                 context.Connection.RemoteIpAddress = null;
+                context.Connection.Id = "";
+            }
 
             var target = context;
             if (ownContextAddress != null)
@@ -87,18 +173,7 @@ public class ClientIpRealHostTests
         {
             await app.StartAsync();
 
-            using var handler = new SocketsHttpHandler();
-            if (unixSocket)
-            {
-                handler.ConnectCallback = async (_, token) =>
-                {
-                    var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-                    await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), token);
-                    return new NetworkStream(socket, ownsSocket: true);
-                };
-            }
-
-            using var client = new HttpClient(handler);
+            using var client = NewClient(unixSocket ? socketPath : null);
             using var request = new HttpRequestMessage(HttpMethod.Get, unixSocket ? "http://localhost/" : app.Urls.Single());
             request.Headers.TryAddWithoutValidation("IpAddress", Forged);
             request.Headers.TryAddWithoutValidation("X-Forwarded-For", Forged);

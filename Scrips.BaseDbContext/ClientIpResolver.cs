@@ -81,10 +81,10 @@ public static class ClientIpResolver
             if (headerIp != null)
                 return headerIp;
         }
-        else if (peer == null && IsMadeByOurCode(httpContext))
+        else if (IsMadeByOurCode(httpContext))
         {
-            // An event handler builds its own request and puts the event's address in IpAddress. No caller can
-            // reach this branch: see IsMadeByOurCode.
+            // An event handler builds its own request and puts the event's address in IpAddress. Requests from a
+            // caller must not come here: see the three signs of IsMadeByOurCode.
             var headerIp = FirstAddress(headers?[ClientIpHeaderName].ToString());
             if (headerIp != null)
                 return headerIp;
@@ -98,12 +98,22 @@ public static class ClientIpResolver
     }
 
     /// <summary>
-    /// True for a request that our own code made with <c>new DefaultHttpContext()</c>. A missing peer address is not
-    /// enough: a server can also have none (a Unix socket, or a connection that is already closed). A server brings its
-    /// own request feature; only a context made in code has the plain <see cref="HttpRequestFeature"/>.
+    /// Tells a request that our own code made with <c>new DefaultHttpContext()</c> from a caller's request. Each sign
+    /// is weak alone, so all three must hold:
+    /// <list type="bullet">
+    /// <item><description>no peer address. A server can also have none (a Unix socket, or a
+    /// middleware that clears it);</description></item>
+    /// <item><description>the plain <see cref="HttpRequestFeature"/>. Kestrel brings its own, but SignalR
+    /// long polling copies the caller's request, with its headers, into a new context that also has the plain one;
+    /// </description></item>
+    /// <item><description>no connection id. Kestrel and that SignalR copy have one, a new context has none.</description></item>
+    /// </list>
+    /// Code that copies a caller's headers into a new context by hand would pass. Do not do that.
     /// </summary>
     private static bool IsMadeByOurCode(HttpContext httpContext)
-        => httpContext.Features?.Get<IHttpRequestFeature>()?.GetType() == typeof(HttpRequestFeature);
+        => httpContext.Connection?.RemoteIpAddress == null
+            && string.IsNullOrEmpty(httpContext.Connection?.Id)
+            && httpContext.Features?.Get<IHttpRequestFeature>()?.GetType() == typeof(HttpRequestFeature);
 
     private static string? FirstAddress(string? headerValue)
     {
