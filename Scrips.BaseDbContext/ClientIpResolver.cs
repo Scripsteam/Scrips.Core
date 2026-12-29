@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Configuration;
 
 namespace Scrips.BaseDbContext;
@@ -45,6 +46,8 @@ public static class ClientIpResolver
     /// because a proxy may pass it through from the caller. With no <c>X-Forwarded-For</c> (a direct in-cluster hop),
     /// the <c>IpAddress</c> header. Otherwise, or when nothing resolves, the peer; then
     /// <see cref="UnknownIpAddress"/>.</para>
+    /// <para><b>Trust list set, request made by our own code</b> (an event handler; it has no peer): the
+    /// <c>IpAddress</c> header that our code set. <c>X-Forwarded-For</c> is not read.</para>
     /// <para>The result is the parsed address (<see cref="IPAddress.ToString"/>), without a port.</para>
     /// </summary>
     /// <param name="httpContext">The current request, or null.</param>
@@ -78,6 +81,14 @@ public static class ClientIpResolver
             if (headerIp != null)
                 return headerIp;
         }
+        else if (IsMadeByOurCode(httpContext))
+        {
+            // An event handler builds its own request and puts the event's address in IpAddress. Requests from a
+            // caller must not come here: see the three signs of IsMadeByOurCode.
+            var headerIp = FirstAddress(headers?[ClientIpHeaderName].ToString());
+            if (headerIp != null)
+                return headerIp;
+        }
 
         var remoteIp = peer?.ToString();
         if (!string.IsNullOrWhiteSpace(remoteIp))
@@ -85,6 +96,24 @@ public static class ClientIpResolver
 
         return UnknownIpAddress;
     }
+
+    /// <summary>
+    /// Tells a request that our own code made with <c>new DefaultHttpContext()</c> from a caller's request. Each sign
+    /// is weak alone, so all three must hold:
+    /// <list type="bullet">
+    /// <item><description>no peer address. A server can also have none (a Unix socket, or a
+    /// middleware that clears it);</description></item>
+    /// <item><description>the plain <see cref="HttpRequestFeature"/>. Kestrel brings its own, but SignalR
+    /// long polling copies the caller's request, with its headers, into a new context that also has the plain one;
+    /// </description></item>
+    /// <item><description>no connection id. Kestrel and that SignalR copy have one, a new context has none.</description></item>
+    /// </list>
+    /// Code that copies a caller's headers into a new context by hand would pass. Do not do that.
+    /// </summary>
+    private static bool IsMadeByOurCode(HttpContext httpContext)
+        => httpContext.Connection?.RemoteIpAddress == null
+            && string.IsNullOrEmpty(httpContext.Connection?.Id)
+            && httpContext.Features?.Get<IHttpRequestFeature>()?.GetType() == typeof(HttpRequestFeature);
 
     private static string? FirstAddress(string? headerValue)
     {

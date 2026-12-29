@@ -16,7 +16,7 @@ namespace Scrips.Core.Tests;
 public class ClientIpResolverVectorTests
 {
     // SHA-256 of client-ip-vectors.json (LF line endings). The same value is in Scrips.Common ClientIpTrustTests.
-    private const string VectorsSha256 = "804766046d3f5602ee2a4bc78f65c7473fec019b4c21f181c486cd6b9d56cdcf";
+    private const string VectorsSha256 = "b627ca222612302edd313d5ac15f88d6868886cfd4fab7dfb12017da81751cf9";
 
     public static IEnumerable<object[]> Vectors() =>
         LoadVectors().Select(v => new object[] { v.Name });
