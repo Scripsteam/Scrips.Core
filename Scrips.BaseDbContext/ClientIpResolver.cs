@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Configuration;
 
 namespace Scrips.BaseDbContext;
@@ -45,6 +46,8 @@ public static class ClientIpResolver
     /// because a proxy may pass it through from the caller. With no <c>X-Forwarded-For</c> (a direct in-cluster hop),
     /// the <c>IpAddress</c> header. Otherwise, or when nothing resolves, the peer; then
     /// <see cref="UnknownIpAddress"/>.</para>
+    /// <para><b>Trust list set, request made by our own code</b> (an event handler; it has no peer): the
+    /// <c>IpAddress</c> header that our code set. <c>X-Forwarded-For</c> is not read.</para>
     /// <para>The result is the parsed address (<see cref="IPAddress.ToString"/>), without a port.</para>
     /// </summary>
     /// <param name="httpContext">The current request, or null.</param>
@@ -78,6 +81,14 @@ public static class ClientIpResolver
             if (headerIp != null)
                 return headerIp;
         }
+        else if (peer == null && IsMadeByOurCode(httpContext))
+        {
+            // An event handler builds its own request and puts the event's address in IpAddress. No caller can
+            // reach this branch: see IsMadeByOurCode.
+            var headerIp = FirstAddress(headers?[ClientIpHeaderName].ToString());
+            if (headerIp != null)
+                return headerIp;
+        }
 
         var remoteIp = peer?.ToString();
         if (!string.IsNullOrWhiteSpace(remoteIp))
@@ -85,6 +96,14 @@ public static class ClientIpResolver
 
         return UnknownIpAddress;
     }
+
+    /// <summary>
+    /// True for a request that our own code made with <c>new DefaultHttpContext()</c>. A missing peer address is not
+    /// enough: a server can also have none (a Unix socket, or a connection that is already closed). A server brings its
+    /// own request feature; only a context made in code has the plain <see cref="HttpRequestFeature"/>.
+    /// </summary>
+    private static bool IsMadeByOurCode(HttpContext httpContext)
+        => httpContext.Features?.Get<IHttpRequestFeature>()?.GetType() == typeof(HttpRequestFeature);
 
     private static string? FirstAddress(string? headerValue)
     {
