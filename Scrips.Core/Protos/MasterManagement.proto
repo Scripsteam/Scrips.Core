@@ -492,6 +492,37 @@ message EncounterMedication {
     string sigStatus = 16;
     repeated string sigConflicts = 17;
     repeated string sigUncovered = 18;
+
+    // PROD-2018 (spec signed 27 Dec 2026): the spoken instruction as typed fields, one entry per step in the order said.
+    repeated MedicationDosage dosages = 19;
+}
+
+// One step of a spoken instruction. A number is 0 and a text is "" when it was not said (no real dose, count or length is 0).
+// The *Check fields are set by Master only, from the clinician's own words:
+//   "ok"          - the words say exactly this value. ONLY "ok" may fill a prescription form.
+//   "check"       - the words do not prove it: show the words, leave the field empty, ask.
+//   "not-checked" - the words cannot be read here (another language, or no vocabulary). NOT ok.
+//   ""            - the field was not said.
+// More than one entry is a dose that changes over time: no entry is ever "ok" for amount, schedule or duration.
+message MedicationDosage {
+    double amount = 1;        // taken each time
+    double amountMax = 2;     // only for a range
+    string unit = 3;          // mg, mcg, g, IU, unit, mL, tablet, capsule, drop, spray, puff, nebule, sachet, suppository, patch, lozenge, application, other
+    bool perKg = 4;           // a dose by weight: never an amount to take
+    string route = 5;         // oral, sublingual, buccal, nasal, inhalation, ophthalmic, otic, topical, transdermal, rectal, vaginal, subcutaneous, intramuscular, intravenous, other
+    double times = 6;         // "twice a day" = times 2, every 1, everyUnit "day"
+    double every = 7;
+    string everyUnit = 8;     // hour, day, week, month
+    string when = 9;          // morning, noon, evening, bedtime, with-food, before-food
+    bool asNeeded = 10;
+    string neededFor = 11;    // the reason as said: "fever"
+    double forValue = 12;     // how long
+    string forUnit = 13;      // day, week, month
+    string quote = 14;        // the clinician's words this step was read from
+    string amountCheck = 15;
+    string routeCheck = 16;
+    string scheduleCheck = 17;
+    string durationCheck = 18;
 }
 
 // PROD-3179: catalogue match of a suggested order, made by Master in GenerateDocumentation with the SAME
